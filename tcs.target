@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<?pde version="3.8"?>
+<target name="tcs-target" sequenceNumber="1">
+    <locations>
+        <!-- A complete DBeaver CE installation provides every bundle our plugin
+             needs at build time: org.jkiss.dbeaver.model, .ext.generic, .ui,
+             .model.jdbc, .model.sql, org.jkiss.utils, and the Eclipse platform.
+             At runtime the client's own DBeaver install provides them.
+
+             This file is a TEMPLATE: the @dbeaver.plugins.path@ token is replaced
+             with the DBeaver plugins/ directory and the result is written to the
+             gitignored target/tcs.target, which Tycho consumes. Tycho resolves the
+             target platform during project loading (before any Maven phase), so the
+             substitution happens up-front in the Makefile/CI, not via Maven
+             filtering.
+
+             Local builds:
+               make build DBEAVER_PLUGINS=/path/to/dbeaver/plugins
+             The CI workflow does this automatically (see
+             .github/workflows/release-update-site.yml). -->
+        <location path="@dbeaver.plugins.path@" type="Directory"/>
+    </locations>
+</target>

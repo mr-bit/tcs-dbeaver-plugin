@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.tarantool.tcs</groupId>
+    <artifactId>tcs-dbeaver-parent</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Tarantool TCS DBeaver Plugin (out-of-tree)</name>
+
+    <properties>
+        <tycho-version>5.0.3</tycho-version>
+        <java.version>21</java.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <modules>
+        <module>org.jkiss.dbeaver.ext.tarantool.tcs</module>
+        <module>org.jkiss.dbeaver.ext.tarantool.tcs.feature</module>
+        <module>org.jkiss.dbeaver.ext.tarantool.tcs.update-site</module>
+    </modules>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-maven-plugin</artifactId>
+                <version>${tycho-version}</version>
+                <extensions>true</extensions>
+            </plugin>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>target-platform-configuration</artifactId>
+                <version>${tycho-version}</version>
+                <configuration>
+                    <target>
+                        <!-- tcs.target is a template; the Makefile (or CI) substitutes
+                             @dbeaver.plugins.path@ and writes the result here, to a
+                             gitignored location, before Maven starts. Tycho resolves
+                             the target platform during project loading (before any
+                             Maven phase), so the file must already exist. -->
+                        <file>${maven.multiModuleProjectDirectory}/target/tcs.target</file>
+                    </target>
+                    <!-- Build-time target only. The plugin is pure Java with no platform
+                         filter (verified: no Eclipse-PlatformFilter/Bundle-NativeCode in
+                         MANIFEST.MF, no osgi.* filters in the p2 content.xml), so the
+                         update site installs on Windows/macOS/Linux. Do NOT add win32/
+                         macosx here without a multi-platform DBeaver target: the linux
+                         CE tarball lacks their SWT fragments and resolution would fail. -->
+                    <environments>
+                        <environment>
+                            <os>linux</os>
+                            <ws>gtk</ws>
+                            <arch>x86_64</arch>
+                        </environment>
+                    </environments>
+                    <pomDependencies>consider</pomDependencies>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.eclipse.tycho</groupId>
+                <artifactId>tycho-compiler-plugin</artifactId>
+                <version>${tycho-version}</version>
+                <configuration>
+                    <source>${java.version}</source>
+                    <target>${java.version}</target>
+                    <useProjectSettings>false</useProjectSettings>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>
