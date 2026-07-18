@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.tarantool.tcs</groupId>
+        <artifactId>tcs-dbeaver-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>org.jkiss.dbeaver.ext.tarantool.tcs</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>eclipse-plugin</packaging>
+
+    <properties>
+        <!-- Unit tests need a DBeaver CE install (the target platform) on the
+             classpath, so they are skipped by default. The run-tcs-tests profile
+             below enables them when -Ddbeaver.plugins.path is supplied; CI and
+             `make verify` always supply it. -->
+        <tcs.tests.skip>true</tcs.tests.skip>
+    </properties>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <id>run-unit-tests</id>
+                        <!-- integration-test runs only on `mvn verify` (not `mvn
+                             package`), so `make build` stays build-only while
+                             `make verify` builds and tests. -->
+                        <phase>integration-test</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${tcs.tests.skip}</skip>
+                            <target>
+                                <echo level="info">Running TCS unit tests via 'make test' against ${dbeaver.plugins.path}</echo>
+                                <exec executable="make" dir="${maven.multiModuleProjectDirectory}" failonerror="true">
+                                    <arg value="test"/>
+                                    <arg value="DBEAVER_PLUGINS=${dbeaver.plugins.path}"/>
+                                </exec>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <profile>
+            <id>run-tcs-tests</id>
+            <activation>
+                <property>
+                    <name>dbeaver.plugins.path</name>
+                </property>
+            </activation>
+            <properties>
+                <tcs.tests.skip>false</tcs.tests.skip>
+            </properties>
+        </profile>
+    </profiles>
+</project>
