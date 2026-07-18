@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="org.jkiss.dbeaver.ext.tarantool.tcs.feature"
+      label="Tarantool TCS Support"
+      version="1.0.0.qualifier"
+      provider-name="Tarantool">
+
+   <description>Tarantool Column Storage (TCS) EXPLAIN / EXPLAIN ANALYZE plan support for DBeaver (Apache Arrow Flight SQL).</description>
+
+   <copyright>Tarantool</copyright>
+
+   <license url="https://www.apache.org/licenses/LICENSE-2.0">Apache License, Version 2.0</license>
+
+   <plugin id="org.jkiss.dbeaver.ext.tarantool.tcs" version="0.0.0"/>
+
+</feature>

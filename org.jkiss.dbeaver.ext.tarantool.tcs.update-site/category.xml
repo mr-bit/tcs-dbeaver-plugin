@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+    <description name="Tarantool TCS DBeaver Plugin">Tarantool TCS EXPLAIN plan support for DBeaver</description>
+    <category-def name="tcs" label="Tarantool TCS"/>
+    <feature id="org.jkiss.dbeaver.ext.tarantool.tcs.feature">
+        <category name="tcs"/>
+    </feature>
+</site>
