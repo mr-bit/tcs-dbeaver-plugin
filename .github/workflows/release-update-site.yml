@@ -1,0 +1,120 @@
+name: Release update site
+
+# Builds the p2 update site and publishes it:
+#   - to GitHub Pages (a permanent URL DBeaver clients add once for auto-update), and
+#   - as a zip attached to the GitHub Release (for offline / dropins install).
+#
+# Triggered by a version tag (v*) or manually (workflow_dispatch).
+# A plain `build` also runs on push/PR to keep main green.
+#
+# NOTE: the plugin depends on DBeaver internal APIs, so the build resolves all
+# DBeaver bundles from an official DBeaver CE installation used as the target
+# platform (downloaded below). Pin DBEAVER_CE_URL to a specific version for
+# reproducibility if DBeaver's `latest` shifts APIs.
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # attach zip to the release
+  pages: write      # deploy to GitHub Pages
+  id-token: write   # OIDC for deploy-pages
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  # Official DBeaver CE tarball used as the build target platform.
+  # Pinned to 26.1.2 (the current GA release as of 2026-07-18). Bump this when
+  # you bump the DBeaver version you build/test against.
+  DBEAVER_CE_URL: https://dbeaver.io/files/26.1.2/dbeaver-ce-26.1.2-linux-x86_64.tar.gz
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2-
+
+      - name: Download DBeaver CE (target platform)
+        run: |
+          curl -sL --fail "$DBEAVER_CE_URL" -o /tmp/dbeaver.tar.gz
+          mkdir -p /tmp/dbeaver
+          tar -xzf /tmp/dbeaver.tar.gz -C /tmp/dbeaver --strip-components=1
+          echo "DBeaver plugins:"; ls /tmp/dbeaver/plugins | head
+
+      - name: Point tcs.target at the downloaded DBeaver
+        run: |
+          sed -i 's|<location path="[^"]*" type="Directory"/>|<location path="/tmp/dbeaver/plugins" type="Directory"/>|' tcs.target
+          echo "--- tcs.target ---"; cat tcs.target
+
+      - name: Set release version from tag
+        # On a v* tag, derive the version (e.g. v1.2.0 -> 1.2.0) and rewrite it
+        # across MANIFEST.MF, feature.xml and all poms in one shot via the
+        # tycho-versions plugin. No manual version edits needed for a release.
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          echo "Release version: $VERSION"
+          mvn -B -q org.eclipse.tycho:tycho-versions-plugin:${{ vars.TYCHO_VERSION || '5.0.3' }}:set-version -DnewVersion="$VERSION"
+
+      - name: Build plugin + feature + update site
+        run: mvn -B package
+
+      - name: Zip update site (release asset)
+        run: |
+          cd org.jkiss.dbeaver.ext.tarantool.tcs.update-site/target
+          zip -rq update-site.zip repository
+          ls -l update-site.zip
+
+      - name: Upload update site (workflow artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-site
+          path: org.jkiss.dbeaver.ext.tarantool.tcs.update-site/target/repository
+
+      - name: Attach zip to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: org.jkiss.dbeaver.ext.tarantool.tcs.update-site/target/update-site.zip
+          generate_release_notes: true
+
+  publish-pages:
+    needs: build
+    # Only publish the live update site on tags or manual runs (not every PR).
+    if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Download update-site artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: update-site
+          path: repository
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: repository
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
